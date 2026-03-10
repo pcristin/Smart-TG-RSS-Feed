@@ -45,7 +45,16 @@ func NewWithDeps(cfg config.Config, deps Dependencies) (*App, error) {
 
 	tgClient := deps.TGClient
 	if tgClient == nil {
-		tgClient = telegram.NopClient{}
+		mtClient, err := telegram.NewMTProtoClient(telegram.MTProtoConfig{
+			APIID:       cfg.APIID,
+			APIHash:     cfg.APIHash,
+			SessionPath: cfg.SessionPath,
+		})
+		if err != nil {
+			_ = sqlDB.Close()
+			return nil, fmt.Errorf("initialize mtproto client: %w", err)
+		}
+		tgClient = mtClient
 	}
 
 	repo := repository.New(sqlDB)

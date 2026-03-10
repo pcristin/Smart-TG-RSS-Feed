@@ -18,6 +18,7 @@ func TestE2E_StaleRequestTriggersRefreshAndReturnsFeed(t *testing.T) {
 	cfg := config.Config{
 		APIID:          1,
 		APIHash:        "hash",
+		SessionPath:    "/unused/in-test",
 		Addr:           "127.0.0.1:0",
 		DBPath:         t.TempDir() + "/feed.db",
 		TTL:            3 * time.Hour,
