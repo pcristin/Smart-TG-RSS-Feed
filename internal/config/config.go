@@ -12,6 +12,7 @@ import (
 type Config struct {
 	APIID          int
 	APIHash        string
+	SessionPath    string
 	Addr           string
 	DBPath         string
 	TTL            time.Duration
@@ -24,6 +25,7 @@ func Load() (Config, error) {
 	cfg := Config{
 		Addr:           envOrDefault("HTTP_ADDR", ":8080"),
 		DBPath:         envOrDefault("DB_PATH", "/data/feed.db"),
+		SessionPath:    envOrDefault("TG_SESSION_PATH", "/data/session.json"),
 		TTL:            durationOrDefault("REFRESH_TTL", 3*time.Hour),
 		RefreshTimeout: durationOrDefault("REFRESH_TIMEOUT", 45*time.Second),
 		FeedTitle:      envOrDefault("FEED_TITLE", "Telegram Aggregate"),
