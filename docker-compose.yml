@@ -1,0 +1,23 @@
+services:
+  app:
+    build: .
+    container_name: tg-rss-feed
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    environment:
+      TG_API_ID: "${TG_API_ID}"
+      TG_API_HASH: "${TG_API_HASH}"
+      HTTP_ADDR: "${HTTP_ADDR:-:8080}"
+      DB_PATH: "${DB_PATH:-/data/feed.db}"
+      REFRESH_TTL: "${REFRESH_TTL:-3h}"
+      REFRESH_TIMEOUT: "${REFRESH_TIMEOUT:-45s}"
+      FEED_TITLE: "${FEED_TITLE:-Telegram Aggregate}"
+      CHANNELS: "${CHANNELS:-}"
+    volumes:
+      - feed_data:/data
+
+volumes:
+  feed_data: {}
