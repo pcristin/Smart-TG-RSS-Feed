@@ -1,6 +1,7 @@
 package telegram
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -30,4 +31,14 @@ func (s *SessionStore) Load() ([]byte, error) {
 		return nil, fmt.Errorf("read session file: %w", err)
 	}
 	return data, nil
+}
+
+type bootstrapBackend struct{}
+
+func NewBootstrapAuthBackend() AuthBackend {
+	return bootstrapBackend{}
+}
+
+func (bootstrapBackend) Login(context.Context, AuthCredentials) ([]byte, error) {
+	return nil, fmt.Errorf("interactive mtproto auth backend is not wired yet")
 }
