@@ -19,7 +19,10 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	a := app.New(cfg)
+	a, err := app.New(cfg)
+	if err != nil {
+		log.Fatalf("create app: %v", err)
+	}
 	if err := a.Run(ctx); err != nil {
 		log.Fatalf("run app: %v", err)
 	}
