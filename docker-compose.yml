@@ -7,6 +7,8 @@ services:
       - .env
     ports:
       - "8080:8080"
+    tty: true
+    stdin_open: true
     environment:
       TG_API_ID: "${TG_API_ID}"
       TG_API_HASH: "${TG_API_HASH}"
@@ -18,7 +20,4 @@ services:
       FEED_TITLE: "${FEED_TITLE:-Telegram Aggregate}"
       CHANNELS: "${CHANNELS:-}"
     volumes:
-      - feed_data:/data
-
-volumes:
-  feed_data: {}
+      - ./data:/data
