@@ -26,6 +26,30 @@ func TestSync_UpsertsFetchedMessages(t *testing.T) {
 	}
 }
 
+func TestSync_NormalizesChannelAliasesBeforeUpsert(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now().UTC()
+	tg := fakeClient{items: map[string][]Message{
+		"durov": {
+			{ChannelID: 2001, TGMessageID: 1, Date: now, TextRaw: "a", TextHTML: "a", ContentHash: "h1"},
+		},
+		"@durov": {
+			{ChannelID: 2001, TGMessageID: 2, Date: now.Add(time.Minute), TextRaw: "b", TextHTML: "b", ContentHash: "h2"},
+		},
+	}}
+	repo, sqlDB := newRepo(t)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+
+	svc := NewSyncService(tg, repo)
+	if err := svc.Sync(ctx, []string{"durov", "@durov"}); err != nil {
+		t.Fatalf("sync aliases: %v", err)
+	}
+
+	if got := countChannels(t, sqlDB); got != 1 {
+		t.Fatalf("expected 1 canonical channel row, got %d", got)
+	}
+}
+
 func fakeTGClientReturningMessages() Client {
 	now := time.Now().UTC()
 	return fakeClient{items: map[string][]Message{
@@ -63,6 +87,16 @@ func countMessages(t *testing.T, sqlDB *sql.DB) int {
 	var c int
 	if err := sqlDB.QueryRow(`SELECT COUNT(*) FROM messages`).Scan(&c); err != nil {
 		t.Fatalf("count messages: %v", err)
+	}
+	return c
+}
+
+func countChannels(t *testing.T, sqlDB *sql.DB) int {
+	t.Helper()
+
+	var c int
+	if err := sqlDB.QueryRow(`SELECT COUNT(*) FROM channels`).Scan(&c); err != nil {
+		t.Fatalf("count channels: %v", err)
 	}
 	return c
 }

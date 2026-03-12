@@ -25,14 +25,18 @@ func NewSyncService(client Client, repo Repo) *SyncService {
 }
 
 func (s *SyncService) Sync(ctx context.Context, channels []string) error {
-	for _, username := range channels {
+	for _, rawUsername := range channels {
+		username := normalizeUsername(rawUsername)
+		if username == "" {
+			username = rawUsername
+		}
 		if username == "" {
 			continue
 		}
 
-		msgs, err := s.client.FetchRecent(ctx, username, s.limit)
+		msgs, err := s.client.FetchRecent(ctx, rawUsername, s.limit)
 		if err != nil {
-			return fmt.Errorf("fetch %s: %w", username, err)
+			return fmt.Errorf("fetch %s: %w", rawUsername, err)
 		}
 
 		tgChannelID := hashedChannelID(username)
@@ -46,7 +50,7 @@ func (s *SyncService) Sync(ctx context.Context, channels []string) error {
 			Title:       username,
 		})
 		if err != nil {
-			return fmt.Errorf("upsert channel %s: %w", username, err)
+			return fmt.Errorf("upsert channel %s: %w", rawUsername, err)
 		}
 
 		for _, msg := range msgs {
@@ -70,7 +74,7 @@ func (s *SyncService) Sync(ctx context.Context, channels []string) error {
 				CreatedAt:       now,
 				UpdatedAt:       now,
 			}); err != nil {
-				return fmt.Errorf("upsert message %s/%d: %w", username, msg.TGMessageID, err)
+				return fmt.Errorf("upsert message %s/%d: %w", rawUsername, msg.TGMessageID, err)
 			}
 		}
 	}
