@@ -23,6 +23,7 @@ Required values:
 - `TG_API_HASH`
 - `TG_SESSION_PATH`
 - `CHANNELS` (comma-separated; username, `@username`, or `https://t.me/<username>`)
+  - Aliases are normalized internally (`durov`, `@durov`, and `https://t.me/durov` map to the same channel).
 
 ## Local test flow (recommended)
 
@@ -76,6 +77,9 @@ curl -i "http://localhost:8080/feed.json?since=1741694400&limit=50"
 - Response:
   - `items`: array of `{id, ch, ts, url, text}`
   - `next_since`: max `ts` in current response (use as next `since`)
+  - If `items` is empty, keep your previous `since` cursor instead of resetting it.
+
+Detailed JSON feed contract: [`docs/feed-json.md`](docs/feed-json.md).
 
 ## Docker flow
 
