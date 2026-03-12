@@ -87,6 +87,43 @@ func TestJSONFeedHandler_SinceAndLimit(t *testing.T) {
 	}
 }
 
+func TestJSONFeedHandler_WithoutSinceUsesSinceSourcePath(t *testing.T) {
+	base := time.Date(2026, 3, 11, 12, 0, 0, 0, time.UTC)
+	h := NewHandlers(Config{
+		Source: fakeSource{
+			items: []rss.Item{
+				{Username: "channelx", TGMessageID: 1, TextHTML: "from-latest-items", PublishedAt: base},
+			},
+			sinceItems: []rss.Item{
+				{Username: "channelx", TGMessageID: 2, TextHTML: "from-latest-items-since", PublishedAt: base.Add(time.Second)},
+			},
+		},
+	})
+
+	rr := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/feed.json?limit=10", nil)
+	h.Router().ServeHTTP(rr, req)
+
+	if rr.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", rr.Code)
+	}
+
+	var payload struct {
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if len(payload.Items) != 1 {
+		t.Fatalf("expected 1 item, got %d", len(payload.Items))
+	}
+	if payload.Items[0].ID != "channelx:2" {
+		t.Fatalf("expected handler to use LatestItemsSince path, got item %q", payload.Items[0].ID)
+	}
+}
+
 func TestJSONFeedHandler_StaleRefreshFailureReturnsCachedWithHeader(t *testing.T) {
 	h := NewHandlers(Config{
 		Refresher: fakeRefresher{err: errors.New("refresh failed")},

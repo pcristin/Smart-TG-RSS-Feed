@@ -126,9 +126,6 @@ func (h *Handlers) loadItemsSince(ctx context.Context, since time.Time, limit in
 	if h.source == nil {
 		return nil, errors.New("source is not configured")
 	}
-	if since.IsZero() {
-		return h.source.LatestItems(ctx, limit)
-	}
 	return h.source.LatestItemsSince(ctx, since, limit)
 }
 

@@ -116,23 +116,52 @@ func (r *Repo) LatestItemsSince(ctx context.Context, since time.Time, limit int)
 		ORDER BY m.tg_date ASC, m.id ASC
 		LIMIT ?
 	`, since.UTC().Format(time.RFC3339), limit)
-	if err != nil {
-		return nil, fmt.Errorf("list latest messages since: %w", err)
-	}
-
-	if len(baseRows) == limit {
-		last := baseRows[len(baseRows)-1]
-		extraRows, err := loadRows(`
+	if since.IsZero() {
+		baseRows, err = loadRows(`
+			SELECT m.id, c.username, m.tg_message_id, m.text_html, m.tg_date
+			FROM messages m
+			JOIN channels c ON c.id = m.channel_id
+			ORDER BY m.tg_date DESC, m.id DESC
+			LIMIT ?
+		`, limit)
+		if err != nil {
+			return nil, fmt.Errorf("list latest messages: %w", err)
+		}
+		if len(baseRows) == limit {
+			first := baseRows[0]
+			last := baseRows[len(baseRows)-1]
+			if last.tgDateRaw == first.tgDateRaw {
+				extraRows, err := loadRows(`
+					SELECT m.id, c.username, m.tg_message_id, m.text_html, m.tg_date
+					FROM messages m
+					JOIN channels c ON c.id = m.channel_id
+					WHERE m.tg_date = ? AND m.id < ?
+					ORDER BY m.id DESC
+				`, first.tgDateRaw, last.dbID)
+				if err != nil {
+					return nil, fmt.Errorf("list latest messages boundary second: %w", err)
+				}
+				baseRows = append(baseRows, extraRows...)
+			}
+		}
+	} else {
+		if err != nil {
+			return nil, fmt.Errorf("list latest messages since: %w", err)
+		}
+		if len(baseRows) == limit {
+			last := baseRows[len(baseRows)-1]
+			extraRows, err := loadRows(`
 			SELECT m.id, c.username, m.tg_message_id, m.text_html, m.tg_date
 			FROM messages m
 			JOIN channels c ON c.id = m.channel_id
 			WHERE m.tg_date = ? AND m.id > ?
 			ORDER BY m.id ASC
 		`, last.tgDateRaw, last.dbID)
-		if err != nil {
-			return nil, fmt.Errorf("list latest messages boundary second: %w", err)
+			if err != nil {
+				return nil, fmt.Errorf("list latest messages boundary second: %w", err)
+			}
+			baseRows = append(baseRows, extraRows...)
 		}
-		baseRows = append(baseRows, extraRows...)
 	}
 
 	items := make([]rss.Item, 0, len(baseRows))
