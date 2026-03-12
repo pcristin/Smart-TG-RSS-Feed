@@ -81,6 +81,43 @@ curl -i "http://localhost:8080/feed.json?since=1741694400&limit=50"
 
 Detailed JSON feed contract: [`docs/feed-json.md`](docs/feed-json.md).
 
+### LLM usage notes
+
+Why this format works well for LLM pipelines:
+
+- Compact keys reduce payload size and token usage.
+- `text` is already normalized (HTML stripped + entities decoded).
+- `id` is stable per Telegram message (`<channel>:<message_id>`), so dedup is easy.
+- `next_since` supports incremental polling without re-fetching old content.
+
+Suggested polling loop:
+
+1. Start with no `since` (or your stored cursor).
+2. Process returned `items`.
+3. If `items` is non-empty, store `next_since` and use it on next request.
+4. If `items` is empty, keep the existing cursor unchanged.
+
+Minimal example response:
+
+```json
+{
+  "items": [
+    {
+      "id": "durov:123",
+      "ch": "durov",
+      "ts": 1741694400,
+      "url": "https://t.me/durov/123",
+      "text": "Message text without HTML tags"
+    }
+  ],
+  "next_since": 1741694400
+}
+```
+
+Staleness behavior:
+
+- If refresh fails but cached items exist, endpoint still returns `200` with header `X-Feed-Stale: 1`.
+
 ## Docker flow
 
 ### 1. Prepare env + data directory
