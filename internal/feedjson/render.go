@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"net/url"
 	"regexp"
 	"strings"
 
@@ -30,6 +31,7 @@ func Render(items []rss.Item) ([]byte, error) {
 	entries := make([]entry, 0, len(items))
 	var nextSince int64
 	for _, it := range items {
+		username := canonicalUsername(it.Username)
 		ts := int64(0)
 		if !it.PublishedAt.IsZero() {
 			ts = it.PublishedAt.UTC().Unix()
@@ -38,10 +40,10 @@ func Render(items []rss.Item) ([]byte, error) {
 			}
 		}
 		entries = append(entries, entry{
-			ID:   fmt.Sprintf("%s:%d", it.Username, it.TGMessageID),
-			CH:   it.Username,
+			ID:   fmt.Sprintf("%s:%d", username, it.TGMessageID),
+			CH:   username,
 			TS:   ts,
-			URL:  fmt.Sprintf("https://t.me/%s/%d", it.Username, it.TGMessageID),
+			URL:  fmt.Sprintf("https://t.me/%s/%d", username, it.TGMessageID),
 			Text: normalizeText(it.TextHTML),
 		})
 	}
@@ -56,4 +58,32 @@ func normalizeText(textHTML string) string {
 	withoutTags := htmlTagPattern.ReplaceAllString(textHTML, " ")
 	decoded := html.UnescapeString(withoutTags)
 	return strings.Join(strings.Fields(decoded), " ")
+}
+
+func canonicalUsername(raw string) string {
+	username := strings.TrimSpace(raw)
+	if username == "" {
+		return ""
+	}
+
+	username = strings.TrimPrefix(username, "@")
+
+	if parsed, err := url.Parse(username); err == nil && parsed.Host != "" {
+		username = strings.Trim(parsed.Path, "/")
+	}
+
+	username = strings.TrimPrefix(username, "t.me/")
+	username = strings.TrimPrefix(username, "telegram.me/")
+	if idx := strings.Index(username, "/"); idx >= 0 {
+		username = username[:idx]
+	}
+	if idx := strings.IndexAny(username, "?#"); idx >= 0 {
+		username = username[:idx]
+	}
+
+	username = strings.TrimPrefix(username, "@")
+	if username != "" {
+		return username
+	}
+	return strings.TrimSpace(raw)
 }

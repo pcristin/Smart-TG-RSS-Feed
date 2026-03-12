@@ -73,3 +73,44 @@ func TestRender_PreservesPlaintextAngleBrackets(t *testing.T) {
 		t.Fatalf("unexpected normalized text: %q", payload.Items[0].Text)
 	}
 }
+
+func TestRender_CanonicalizesChannelForIDAndURL(t *testing.T) {
+	raw, err := Render([]rss.Item{
+		{
+			Username:    "@durov",
+			TGMessageID: 44,
+			TextHTML:    "a",
+			PublishedAt: time.Date(2026, 3, 11, 12, 0, 2, 0, time.UTC),
+		},
+		{
+			Username:    "https://t.me/telegram/123?single",
+			TGMessageID: 45,
+			TextHTML:    "b",
+			PublishedAt: time.Date(2026, 3, 11, 12, 0, 3, 0, time.UTC),
+		},
+	})
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+
+	var payload struct {
+		Items []struct {
+			ID  string `json:"id"`
+			CH  string `json:"ch"`
+			URL string `json:"url"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(payload.Items) != 2 {
+		t.Fatalf("expected 2 items, got %d", len(payload.Items))
+	}
+
+	if payload.Items[0].ID != "durov:44" || payload.Items[0].CH != "durov" || payload.Items[0].URL != "https://t.me/durov/44" {
+		t.Fatalf("unexpected canonicalized entry #1: %+v", payload.Items[0])
+	}
+	if payload.Items[1].ID != "telegram:45" || payload.Items[1].CH != "telegram" || payload.Items[1].URL != "https://t.me/telegram/45" {
+		t.Fatalf("unexpected canonicalized entry #2: %+v", payload.Items[1])
+	}
+}
