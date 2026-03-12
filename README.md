@@ -64,7 +64,18 @@ TG_API_ID=... TG_API_HASH=... TG_SESSION_PATH=./data/session.json CHANNELS=marke
 ```bash
 curl -i http://localhost:8080/healthz
 curl -i http://localhost:8080/rss.xml
+curl -i "http://localhost:8080/feed.json?limit=50"
+curl -i "http://localhost:8080/feed.json?since=1741694400&limit=50"
 ```
+
+`/feed.json` is a compact LLM-friendly feed:
+
+- Query params:
+  - `since` Unix timestamp (seconds), optional; return only newer items.
+  - `limit` optional (`1..500`, default `100`).
+- Response:
+  - `items`: array of `{id, ch, ts, url, text}`
+  - `next_since`: max `ts` in current response (use as next `since`)
 
 ## Docker flow
 

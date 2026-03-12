@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"time"
 
-	httpapi "tg_rss_feed/internal/http"
 	"tg_rss_feed/internal/config"
 	"tg_rss_feed/internal/db"
+	httpapi "tg_rss_feed/internal/http"
 	"tg_rss_feed/internal/refresh"
 	"tg_rss_feed/internal/repository"
 	"tg_rss_feed/internal/rss"
@@ -140,4 +140,8 @@ type repoSource struct {
 
 func (r repoSource) LatestItems(ctx context.Context, limit int) ([]rss.Item, error) {
 	return r.repo.LatestItems(ctx, limit)
+}
+
+func (r repoSource) LatestItemsSince(ctx context.Context, since time.Time, limit int) ([]rss.Item, error) {
+	return r.repo.LatestItemsSince(ctx, since, limit)
 }
