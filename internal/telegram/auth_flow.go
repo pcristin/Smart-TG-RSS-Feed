@@ -9,9 +9,10 @@ import (
 )
 
 type AuthCredentials struct {
-	Phone    string
-	Code     string
-	Password string
+	Phone       string
+	Password    string
+	RequestCode func() (string, error)
+	Notify      func(message string)
 }
 
 type AuthBackend interface {
@@ -49,19 +50,26 @@ func (r InteractiveAuthRunner) Run(ctx context.Context) error {
 	}
 	creds.Phone = phone
 
-	fmt.Fprint(r.Output, "Code: ")
-	code, err := readLine(reader)
-	if err != nil {
-		return fmt.Errorf("read code: %w", err)
-	}
-	creds.Code = code
-
 	fmt.Fprint(r.Output, "Password (press enter if none): ")
 	password, err := readLine(reader)
 	if err != nil {
 		return fmt.Errorf("read password: %w", err)
 	}
 	creds.Password = password
+	creds.RequestCode = func() (string, error) {
+		fmt.Fprint(r.Output, "Code: ")
+		code, err := readLine(reader)
+		if err != nil {
+			return "", fmt.Errorf("read code: %w", err)
+		}
+		return code, nil
+	}
+	creds.Notify = func(message string) {
+		if message == "" {
+			return
+		}
+		fmt.Fprintln(r.Output, message)
+	}
 
 	sessionBytes, err := r.Backend.Login(ctx, creds)
 	if err != nil {
