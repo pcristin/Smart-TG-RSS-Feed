@@ -46,3 +46,30 @@ func TestRender_CompactAndNormalized(t *testing.T) {
 		t.Fatalf("unexpected next_since: %d", payload.NextSince)
 	}
 }
+
+func TestRender_PreservesPlaintextAngleBrackets(t *testing.T) {
+	raw, err := Render([]rss.Item{{
+		Username:    "channelx",
+		TGMessageID: 43,
+		TextHTML:    "math: a < b > c",
+		PublishedAt: time.Date(2026, 3, 11, 12, 0, 1, 0, time.UTC),
+	}})
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+
+	var payload struct {
+		Items []struct {
+			Text string `json:"text"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(payload.Items) != 1 {
+		t.Fatalf("expected 1 item, got %d", len(payload.Items))
+	}
+	if payload.Items[0].Text != "math: a < b > c" {
+		t.Fatalf("unexpected normalized text: %q", payload.Items[0].Text)
+	}
+}

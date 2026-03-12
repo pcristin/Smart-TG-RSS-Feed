@@ -10,7 +10,8 @@ import (
 	"tg_rss_feed/internal/rss"
 )
 
-var htmlTagPattern = regexp.MustCompile(`<[^>]+>`)
+// Match tag-like fragments only when they start with an HTML-ish tag name.
+var htmlTagPattern = regexp.MustCompile(`</?[A-Za-z][^>]*>`)
 
 type payload struct {
 	Items     []entry `json:"items"`
